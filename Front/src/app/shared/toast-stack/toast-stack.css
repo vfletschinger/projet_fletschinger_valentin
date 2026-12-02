@@ -1,0 +1,78 @@
+.stack {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(420px, calc(100% - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 8px 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f3f4f8;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px -10px #12141c80;
+  pointer-events: auto;
+  animation: slide-up 0.2s ease-out;
+  --tone: #b7bacb;
+}
+.toast.success {
+  --tone: var(--favorite);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #b7bacb;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  background: #ffffff1f;
+  color: #fff;
+}
+.close:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

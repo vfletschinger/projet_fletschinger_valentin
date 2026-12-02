@@ -21,6 +21,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'favoris',
+    loadComponent: () =>
+      import('./favorites/favorite-list/favorite-list').then((m) => m.FavoriteList),
+    title: 'Mes favoris',
+  },
+  {
     path: 'inscription',
     loadComponent: () => import('./auth/signup/signup').then((m) => m.Signup),
     title: 'Inscription',

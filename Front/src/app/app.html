@@ -13,6 +13,15 @@
           Utilisateurs
         </a>
       </li>
+      <li>
+        <a class="nav-link favorites-link" routerLink="/favoris" routerLinkActive="active" ariaCurrentWhenActive="page">
+          Favoris
+          <!-- Suivi par valeur : le badge est recréé à chaque changement, ce qui rejoue son animation. -->
+          @for (count of [favoritesCount()]; track count) {
+            <span class="nav-badge" [class.empty]="count === 0">{{ count }}</span>
+          }
+        </a>
+      </li>
     </ul>
 
     <div class="account">
@@ -35,3 +44,6 @@
 
 <!-- Boîte de confirmation partagée, pilotée par le service Confirmation. -->
 <app-confirm-dialog />
+
+<!-- Notifications discrètes, pilotées par le service Toaster. -->
+<app-toast-stack />

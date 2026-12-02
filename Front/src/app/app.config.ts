@@ -9,6 +9,7 @@ import { routes } from './app.routes';
 import { pollutionApiMockInterceptor } from './services/pollution-api-mock';
 import { userApiMockInterceptor } from './services/user-api-mock';
 import { AuthState } from './store/auth/auth.state';
+import { FavoritesState } from './shared/states/favorites/favorites.state';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -21,9 +22,10 @@ export const appConfig: ApplicationConfig = {
       ),
     ),
     provideStore(
-      [AuthState],
-      // Recopie la tranche `auth` dans le localStorage et la relit au démarrage (survit au F5).
-      withNgxsStoragePlugin({ keys: ['auth'] }),
+      [AuthState, FavoritesState],
+      // Recopie les tranches `auth` et `favorites` dans le localStorage et les relit au démarrage
+      // (elles survivent au F5 et à la fermeture du navigateur).
+      withNgxsStoragePlugin({ keys: ['auth', 'favorites'] }),
       // Branche le store sur l'extension Redux DevTools, en développement uniquement.
       withNgxsReduxDevtoolsPlugin({ disabled: !isDevMode() }),
     ),
