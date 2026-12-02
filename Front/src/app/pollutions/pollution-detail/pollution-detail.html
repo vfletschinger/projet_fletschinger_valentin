@@ -10,6 +10,7 @@
 
     <div class="actions">
       <a class="btn-primary" [routerLink]="['/pollutions', current.id, 'modifier']">Modifier</a>
+      <app-favorite-button [pollution]="current" [withLabel]="true" />
       <button type="button" class="btn-danger" (click)="remove(current)">Supprimer</button>
     </div>
   } @else if (!serverError()) {

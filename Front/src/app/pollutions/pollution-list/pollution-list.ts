@@ -11,17 +11,27 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Store } from '@ngxs/store';
 import { filter, switchMap } from 'rxjs';
 import { POLLUTION_TYPES, Pollution, PollutionType } from '../../models/pollution';
 import { Confirmation } from '../../services/confirmation';
 import { PollutionApi } from '../../services/pollution-api';
+import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
 import { HighlightPollutionDirective } from '../../shared/highlight-pollution-directive';
 import { PollutionLevelPipe } from '../../shared/pollution-level-pipe';
+import { RemoveFavorite } from '../../shared/states/favorites/favorites.actions';
 
 @Component({
   selector: 'app-pollution-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, PollutionLevelPipe, HighlightPollutionDirective],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    PollutionLevelPipe,
+    HighlightPollutionDirective,
+    FavoriteButton,
+  ],
   templateUrl: './pollution-list.html',
   styleUrl: './pollution-list.css',
   // Tout l'état passe par des signaux, mis à jour sans mutation : OnPush suffit.
@@ -30,6 +40,7 @@ import { PollutionLevelPipe } from '../../shared/pollution-level-pipe';
 export class PollutionList implements OnInit {
   private readonly pollutionApi = inject(PollutionApi);
   private readonly confirmation = inject(Confirmation);
+  private readonly store = inject(Store);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly pollutionTypes = POLLUTION_TYPES;
@@ -85,7 +96,11 @@ export class PollutionList implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.pollutions.update((list) => list.filter(({ id }) => id !== pollution.id)),
+        next: () => {
+          this.pollutions.update((list) => list.filter(({ id }) => id !== pollution.id));
+          // Une pollution supprimée ne peut plus rester épinglée.
+          this.store.dispatch(new RemoveFavorite(pollution.id));
+        },
         error: (error: Error) => this.serverError.set(error.message),
       });
   }

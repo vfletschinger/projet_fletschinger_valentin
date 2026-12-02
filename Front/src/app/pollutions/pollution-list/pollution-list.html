@@ -58,10 +58,13 @@
               {{ pollution.place }} · {{ pollution.observedAt | date: 'dd/MM/yyyy' }}
             </span>
           </a>
-          <button type="button" class="btn-danger" (click)="remove(pollution)"
-                  [attr.aria-label]="'Supprimer ' + pollution.title">
-            Supprimer
-          </button>
+          <div class="item-actions">
+            <app-favorite-button [pollution]="pollution" />
+            <button type="button" class="btn-danger" (click)="remove(pollution)"
+                    [attr.aria-label]="'Supprimer ' + pollution.title">
+              Supprimer
+            </button>
+          </div>
         </li>
       } @empty {
         <li class="empty">Aucune pollution ne correspond à ces critères.</li>
