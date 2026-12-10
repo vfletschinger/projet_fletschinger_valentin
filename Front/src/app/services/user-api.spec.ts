@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../environments/environment';
-import { User, UserRequest } from '../models/user';
+import { AuthSession, User, UserRequest } from '../models/user';
 import { UserApi } from './user-api';
 
 describe('UserApi', () => {
@@ -62,18 +62,29 @@ describe('UserApi', () => {
     expect(created).toEqual(user);
   });
 
-  it('envoie les identifiants à la route de connexion', () => {
-    let logged: User | undefined;
+  it("envoie les identifiants puis lit le JWT dans l'en-tête Authorization", () => {
+    let session: AuthSession | undefined;
     service
       .login({ login: 'mdupont', password: 'Secret123' })
-      .subscribe((response) => (logged = response));
+      .subscribe((response) => (session = response));
 
     const testRequest = http.expectOne(`${url}/login`);
     expect(testRequest.request.method).toBe('POST');
     expect(testRequest.request.body).toEqual({ login: 'mdupont', password: 'Secret123' });
-    testRequest.flush(user);
+    testRequest.flush(user, { headers: { Authorization: 'Bearer abc.def.ghi' } });
 
-    expect(logged).toEqual(user);
+    expect(session).toEqual({ user, token: 'abc.def.ghi' });
+  });
+
+  it('refuse une connexion dont la réponse ne contient pas de jeton', () => {
+    let message: string | undefined;
+    service
+      .login({ login: 'mdupont', password: 'Secret123' })
+      .subscribe({ error: (error: Error) => (message = error.message) });
+
+    http.expectOne(`${url}/login`).flush(user);
+
+    expect(message).toContain('pas renvoyé de jeton');
   });
 
   it('traduit un 401 en message lisible', () => {

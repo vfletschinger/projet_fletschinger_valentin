@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '../shared/auth-guard';
 import { unsavedChangesGuard } from '../shared/unsaved-changes-guard';
 
 const loadForm = () => import('./pollution-form/pollution-form').then((m) => m.PollutionForm);
 
 /**
  * Routes de la fonctionnalité « pollutions », chargées en lazy loading par `loadChildren` depuis
- * `app.routes.ts`. Chaque écran est lui-même chargé à la demande avec `loadComponent`.
+ * `app.routes.ts`, qui les réserve aux utilisateurs connectés (`authGuard`). Chaque écran est
+ * lui-même chargé à la demande avec `loadComponent`.
  */
 export const POLLUTION_ROUTES: Routes = [
   {
@@ -19,7 +19,6 @@ export const POLLUTION_ROUTES: Routes = [
     path: 'nouvelle',
     loadComponent: loadForm,
     title: 'Déclarer une pollution',
-    canActivate: [authGuard],
     canDeactivate: [unsavedChangesGuard],
   },
   {
@@ -32,7 +31,6 @@ export const POLLUTION_ROUTES: Routes = [
     path: ':id/modifier',
     loadComponent: loadForm,
     title: 'Modifier une pollution',
-    canActivate: [authGuard],
     canDeactivate: [unsavedChangesGuard],
   },
 ];

@@ -95,13 +95,15 @@ describe('Login', () => {
 
     const request = http.expectOne(url);
     expect(request.request.body).toEqual({ login: 'mdupont', password: 'Secret123' });
-    request.flush(user);
+    request.flush(user, { headers: { Authorization: 'Bearer jwt-de-test' } });
 
-    // Le profil renvoyé par l'API a été confié au store via l'action Login.
-    expect(TestBed.inject(Store).selectSnapshot(AuthState.user)).toMatchObject({
+    // Le compte et le JWT renvoyés par l'API ont été confiés au store via l'action Login.
+    const store = TestBed.inject(Store);
+    expect(store.selectSnapshot(AuthState.user)).toMatchObject({
       email: 'marie@exemple.fr',
       nom: 'Marie Dupont',
     });
+    expect(store.selectSnapshot(AuthState.token)).toBe('jwt-de-test');
     expect(navigateByUrl).toHaveBeenCalledWith('/pollutions/nouvelle');
   });
 
@@ -109,7 +111,7 @@ describe('Login', () => {
     await render();
     await submit();
 
-    http.expectOne(url).flush(user);
+    http.expectOne(url).flush(user, { headers: { Authorization: 'Bearer jwt-de-test' } });
 
     expect(navigateByUrl).toHaveBeenCalledWith('/pollutions');
   });

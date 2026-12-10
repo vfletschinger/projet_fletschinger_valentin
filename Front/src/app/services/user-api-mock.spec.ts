@@ -47,10 +47,14 @@ describe('userApiMockInterceptor', () => {
   });
 
   it('connecte un compte existant avec son mot de passe', async () => {
-    const user = await firstValueFrom(service.login({ login: 'admin', password: SAMPLE_PASSWORD }));
+    const { user, token } = await firstValueFrom(
+      service.login({ login: 'admin', password: SAMPLE_PASSWORD }),
+    );
 
     expect(user.login).toBe('admin');
     expect(user).not.toHaveProperty('password');
+    // Comme l'API, le mock renvoie un jeton dans l'en-tête Authorization.
+    expect(token).toBe(`mock-token-${user.id}`);
   });
 
   it('connecte un compte juste après son inscription', async () => {
@@ -58,9 +62,10 @@ describe('userApiMockInterceptor', () => {
       service.create({ ...request, login: 'nouveau', email: 'n@exemple.fr' }),
     );
 
-    expect(
-      await firstValueFrom(service.login({ login: 'nouveau', password: 'Secret123' })),
-    ).toEqual(created);
+    const { user } = await firstValueFrom(
+      service.login({ login: 'nouveau', password: 'Secret123' }),
+    );
+    expect(user).toEqual(created);
   });
 
   it('refuse un mot de passe erroné', async () => {

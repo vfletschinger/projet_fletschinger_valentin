@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { UniqueConstraintError } from "sequelize";
 import db from "../models";
 import { sendError, trimmed } from "../utils/http";
+import { signToken } from "../utils/jwt";
 import { verifyPassword } from "../utils/password";
 
 const Users = db.users;
@@ -56,8 +57,8 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 };
 
 /**
- * Authentification fictive : vérifie le couple login / mot de passe et renvoie le compte,
- * sans émettre de jeton ni ouvrir de session. Le front garde l'utilisateur connecté en mémoire.
+ * Vérifie le couple login / mot de passe puis émet un JWT signé : il est renvoyé dans l'en-tête
+ * `Authorization: Bearer <token>` (exposé par CORS), le corps contenant le compte sans mot de passe.
  */
 export const login = async (req: Request, res: Response): Promise<void> => {
   const body: Record<string, unknown> = req.body ?? {};
@@ -76,6 +77,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       res.status(401).json({ message: "Login ou mot de passe incorrect." });
       return;
     }
+    res.setHeader("Authorization", `Bearer ${signToken(user)}`);
     res.status(200).json(user);
   } catch (err: unknown) {
     sendError(res, err, "Erreur lors de la connexion");

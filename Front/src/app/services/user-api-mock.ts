@@ -83,7 +83,8 @@ function login(
     return failure(url, 401, 'Login ou mot de passe incorrect.');
   }
 
-  return reply(url, 200, user);
+  // Jeton factice : le mock ne signe rien, il reproduit seulement la forme de la réponse de l'API.
+  return reply(url, 200, user, { Authorization: `Bearer mock-token-${user.id}` });
 }
 
 /** Reproduit les contrôles du serveur : champs requis puis unicité du login et de l'email. */

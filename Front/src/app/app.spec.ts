@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 import { App } from './app';
+import { AuthSession } from './models/user';
 import { Pollution } from './models/pollution';
 import { AddFavorite } from './shared/states/favorites/favorites.actions';
 import { FavoritesState } from './shared/states/favorites/favorites.state';
@@ -9,6 +10,18 @@ import { Login } from './store/auth/auth.actions';
 import { AuthState } from './store/auth/auth.state';
 
 describe('App', () => {
+  const session: AuthSession = {
+    user: {
+      id: 'u-1',
+      login: 'mdupont',
+      lastName: 'Dupont',
+      firstName: 'Marie',
+      email: 'marie@exemple.fr',
+      createdAt: '2026-10-15T10:00:00.000Z',
+    },
+    token: 'jwt-de-test',
+  };
+
   let fixture: ComponentFixture<App>;
   let el: HTMLElement;
 
@@ -55,7 +68,7 @@ describe('App', () => {
   it("salue l'utilisateur connecté et permet de se déconnecter", async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const store = TestBed.inject(Store);
-    store.dispatch(new Login({ email: 'marie@exemple.fr', nom: 'Marie Dupont' }));
+    store.dispatch(new Login(session));
     fixture.detectChanges();
 
     expect(el.querySelector('.greeting')!.textContent).toContain('Bonjour, Marie Dupont');
@@ -65,7 +78,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(store.selectSnapshot(AuthState.isAuthenticated)).toBe(false);
-    expect(navigate).toHaveBeenCalledWith(['/pollutions']);
+    expect(navigate).toHaveBeenCalledWith(['/connexion']);
     expect(hrefs('.account a')).toEqual(['/connexion', '/inscription']);
   });
 });

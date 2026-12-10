@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { LoginRequest, User, UserRequest } from '../models/user';
+import { AuthSession, LoginRequest, User, UserRequest } from '../models/user';
 import { readableErrors } from '../shared/readable-errors';
 
 const FALLBACK_MESSAGES = {
@@ -24,14 +24,31 @@ export class UserApi {
     return this.http.post<User>(this.endpoint, request).pipe(readableErrors(FALLBACK_MESSAGES));
   }
 
-  /** Authentification fictive : l'API vérifie les identifiants et renvoie le compte, sans jeton. */
-  login(credentials: LoginRequest): Observable<User> {
+  /**
+   * L'API vérifie les identifiants et renvoie le compte dans le corps, le JWT dans l'en-tête
+   * `Authorization: Bearer <token>` : `observe: 'response'` donne accès à ces en-têtes.
+   */
+  login(credentials: LoginRequest): Observable<AuthSession> {
     return this.http
-      .post<User>(`${this.endpoint}/login`, credentials)
-      .pipe(readableErrors(FALLBACK_MESSAGES));
+      .post<User>(`${this.endpoint}/login`, credentials, { observe: 'response' })
+      .pipe(
+        readableErrors(FALLBACK_MESSAGES),
+        map((response) => {
+          const token = bearerToken(response.headers.get('Authorization'));
+          if (!token || !response.body) {
+            throw new Error("Connexion impossible : l'API n'a pas renvoyé de jeton.");
+          }
+          return { user: response.body, token };
+        }),
+      );
   }
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.endpoint}/${id}`).pipe(readableErrors(FALLBACK_MESSAGES));
   }
+}
+
+/** Extrait le jeton d'un en-tête `Bearer <token>` (null si l'en-tête est absent ou mal formé). */
+function bearerToken(header: string | null): string | null {
+  return /^Bearer\s+(\S+)$/i.exec(header ?? '')?.[1] ?? null;
 }
