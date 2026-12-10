@@ -126,6 +126,19 @@ describe('PollutionList', () => {
     expect(el.textContent).toContain('Aucune pollution ne correspond');
   });
 
+  it("remet à jour les favoris avec les versions renvoyées par l'API", async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite({ ...pollutions[1], title: 'Ancien titre' }));
+
+    // Nouveau chargement de la liste (nouvelle instance du composant).
+    const reloaded = TestBed.createComponent(PollutionList);
+    reloaded.detectChanges();
+    http.expectOne(url).flush(pollutions);
+    await reloaded.whenStable();
+
+    expect(store.selectSnapshot(FavoritesState.favorites)).toEqual([pollutions[1]]);
+  });
+
   it('ajoute une pollution aux favoris depuis son étoile', () => {
     const star = el.querySelector<HTMLButtonElement>('.item .favorite')!;
 

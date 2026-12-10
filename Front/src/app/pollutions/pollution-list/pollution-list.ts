@@ -19,7 +19,7 @@ import { PollutionApi } from '../../services/pollution-api';
 import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
 import { HighlightPollutionDirective } from '../../shared/highlight-pollution-directive';
 import { PollutionLevelPipe } from '../../shared/pollution-level-pipe';
-import { RemoveFavorite } from '../../shared/states/favorites/favorites.actions';
+import { RemoveFavorite, SyncFavorites } from '../../shared/states/favorites/favorites.actions';
 
 @Component({
   selector: 'app-pollution-list',
@@ -74,6 +74,8 @@ export class PollutionList implements OnInit {
         next: (pollutions) => {
           this.pollutions.set(pollutions);
           this.loading.set(false);
+          // Versions fraîches de l'API : les favoris concernés sont remis à jour en une seule action.
+          this.store.dispatch(new SyncFavorites(pollutions));
         },
         error: (error: Error) => {
           this.serverError.set(error.message);

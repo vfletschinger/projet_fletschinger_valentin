@@ -78,6 +78,16 @@ describe('PollutionDetail', () => {
     expect(star().textContent!.trim()).toBe('Retirer des favoris');
   });
 
+  it("remet à jour le favori avec la version renvoyée par l'API", async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite({ ...pollution, title: 'Ancien titre' }));
+
+    http.expectOne(url).flush(pollution);
+    await fixture.whenStable();
+
+    expect(store.selectSnapshot(FavoritesState.favorites)).toEqual([pollution]);
+  });
+
   it("signale une pollution qui n'existe pas", async () => {
     http.expectOne(url).flush(null, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();

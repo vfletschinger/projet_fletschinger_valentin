@@ -16,7 +16,7 @@ import { PollutionRecap } from '../pollution-recap/pollution-recap';
 import { Confirmation } from '../../services/confirmation';
 import { PollutionApi } from '../../services/pollution-api';
 import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
-import { RemoveFavorite } from '../../shared/states/favorites/favorites.actions';
+import { RemoveFavorite, UpdateFavorite } from '../../shared/states/favorites/favorites.actions';
 
 @Component({
   selector: 'app-pollution-detail',
@@ -44,7 +44,11 @@ export class PollutionDetail implements OnInit {
       .getById(this.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (pollution) => this.pollution.set(pollution),
+        next: (pollution) => {
+          this.pollution.set(pollution);
+          // Version fraîche de l'API : on en profite pour remettre le favori à jour.
+          this.store.dispatch(new UpdateFavorite(pollution));
+        },
         error: (error: Error) => this.serverError.set(error.message),
       });
   }

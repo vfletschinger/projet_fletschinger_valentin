@@ -11,12 +11,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Store } from '@ngxs/store';
 import { POLLUTION_TYPES, PollutionRequest, PollutionType } from '../../models/pollution';
 import { PollutionApi } from '../../services/pollution-api';
 import { HighlightPollutionDirective } from '../../shared/highlight-pollution-directive';
 import { notBlank } from '../../shared/not-blank';
 import { notInFuture } from '../../shared/not-in-future';
 import { PollutionLevelPipe } from '../../shared/pollution-level-pipe';
+import { UpdateFavorite } from '../../shared/states/favorites/favorites.actions';
 import { HasUnsavedChanges } from '../../shared/unsaved-changes-guard';
 
 @Component({
@@ -32,6 +34,7 @@ import { HasUnsavedChanges } from '../../shared/unsaved-changes-guard';
 export class PollutionForm implements OnInit, HasUnsavedChanges {
   private readonly pollutionApi = inject(PollutionApi);
   private readonly router = inject(Router);
+  private readonly store = inject(Store);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -137,6 +140,9 @@ export class PollutionForm implements OnInit, HasUnsavedChanges {
       next: (saved) => {
         // La saisie est enregistrée : le guard ne doit plus demander confirmation.
         this.form.markAsPristine();
+        // Si la pollution modifiée est en favori, sa copie stockée est remplacée par la version
+        // enregistrée (sans effet en création ou si elle n'est pas en favori).
+        this.store.dispatch(new UpdateFavorite(saved));
         this.router.navigate(['/pollutions', saved.id]);
       },
       error: (error: Error) => {

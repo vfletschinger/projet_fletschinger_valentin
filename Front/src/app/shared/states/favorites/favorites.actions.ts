@@ -22,6 +22,24 @@ export class ClearFavorites {
   static readonly type = '[Favorites] Clear';
 }
 
+/**
+ * Remplace la copie stockée d'une pollution par sa version à jour (après une modification ou un
+ * rechargement depuis l'API). Sans effet si la pollution n'est pas en favori.
+ */
+export class UpdateFavorite {
+  static readonly type = '[Favorites] Update';
+  constructor(public readonly pollution: Pollution) {}
+}
+
+/**
+ * Rafraîchit, en une seule fois, les favoris présents dans une liste fraîchement chargée.
+ * Les favoris absents de la liste sont laissés tels quels.
+ */
+export class SyncFavorites {
+  static readonly type = '[Favorites] Sync';
+  constructor(public readonly pollutions: readonly Pollution[]) {}
+}
+
 /** Ajoute la pollution si elle n'est pas en favori, la retire sinon. */
 export class ToggleFavorite {
   static readonly type = '[Favorites] Toggle';

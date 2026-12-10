@@ -2,9 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { Store, provideStore } from '@ngxs/store';
 
 import { environment } from '../../../environments/environment';
 import { Pollution } from '../../models/pollution';
+import { AddFavorite } from '../../shared/states/favorites/favorites.actions';
+import { FavoritesState } from '../../shared/states/favorites/favorites.state';
 import { PollutionForm } from './pollution-form';
 
 describe('PollutionForm', () => {
@@ -65,7 +68,12 @@ describe('PollutionForm', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PollutionForm],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideStore([FavoritesState]),
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -194,7 +202,7 @@ describe('PollutionForm', () => {
       expect(el.querySelector('.field .badge')!.textContent!.trim()).toBe('Niveau : Dangereuse');
     });
 
-    it("ne compte pas le pré-remplissage comme une saisie à protéger", () => {
+    it('ne compte pas le pré-remplissage comme une saisie à protéger', () => {
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
     });
 
@@ -210,6 +218,21 @@ describe('PollutionForm', () => {
       request.flush({ ...existing, place: 'Pont Neuf, Paris' });
 
       expect(navigate).toHaveBeenCalledWith(['/pollutions', 'p-1']);
+    });
+
+    it('met à jour la copie stockée dans les favoris après enregistrement', async () => {
+      const store = TestBed.inject(Store);
+      store.dispatch(new AddFavorite(existing));
+
+      await fill('title', 'Bidons retirés');
+      submitButton().click();
+      fixture.detectChanges();
+      const request = http.expectOne(`${url}/p-1`);
+      request.flush({ ...existing, ...request.request.body });
+
+      expect(store.selectSnapshot(FavoritesState.favorites)).toEqual([
+        { ...existing, title: 'Bidons retirés' },
+      ]);
     });
   });
 });

@@ -3,7 +3,14 @@ import { Store, provideStore } from '@ngxs/store';
 import { withNgxsStoragePlugin } from '@ngxs/storage-plugin';
 
 import { Pollution } from '../../../models/pollution';
-import { AddFavorite, ClearFavorites, RemoveFavorite, ToggleFavorite } from './favorites.actions';
+import {
+  AddFavorite,
+  ClearFavorites,
+  RemoveFavorite,
+  SyncFavorites,
+  ToggleFavorite,
+  UpdateFavorite,
+} from './favorites.actions';
 import { FavoritesState } from './favorites.state';
 
 describe('FavoritesState', () => {
@@ -84,15 +91,62 @@ describe('FavoritesState', () => {
     expect(store.snapshot().favorites).toEqual({ items: [] });
   });
 
+  it('UpdateFavorite remplace la copie stockée par la version à jour', () => {
+    const store = createStore();
+    store.dispatch([new AddFavorite(p1), new AddFavorite(p2)]);
+
+    store.dispatch(new UpdateFavorite({ ...p1, title: 'Titre modifié', dangerIndex: 150 }));
+
+    const [first, second] = store.selectSnapshot(FavoritesState.favorites);
+    expect(first).toMatchObject({ id: '1', title: 'Titre modifié', dangerIndex: 150 });
+    expect(second).toBe(p2);
+  });
+
+  it("UpdateFavorite n'ajoute pas une pollution qui n'est pas en favori", () => {
+    const store = createStore();
+    store.dispatch(new AddFavorite(p1));
+
+    store.dispatch(new UpdateFavorite(p2));
+
+    expect(ids(store)).toEqual(['1']);
+  });
+
+  it('SyncFavorites rafraîchit les favoris présents dans la liste, sans toucher aux autres', () => {
+    const store = createStore();
+    store.dispatch([new AddFavorite(p1), new AddFavorite(p2)]);
+
+    store.dispatch(
+      new SyncFavorites([pollution('3'), { ...p2, title: 'Sacs déplacés' }, pollution('4')]),
+    );
+
+    expect(store.selectSnapshot(FavoritesState.favorites).map(({ title }) => title)).toEqual([
+      'Pollution 1',
+      'Sacs déplacés',
+    ]);
+  });
+
+  it("SyncFavorites ne produit pas de nouvel état quand rien n'a changé", () => {
+    const store = createStore();
+    store.dispatch(new AddFavorite(p1));
+    const before = store.selectSnapshot(FavoritesState.favorites);
+
+    // Copie identique (nouvelle référence, comme une réponse de l'API).
+    store.dispatch(new SyncFavorites([{ ...p1 }]));
+
+    expect(store.selectSnapshot(FavoritesState.favorites)).toBe(before);
+  });
+
   it('ne mute jamais le tableau précédent', () => {
     const store = createStore();
     store.dispatch(new AddFavorite(p1));
     const before = store.selectSnapshot(FavoritesState.favorites);
 
     store.dispatch(new AddFavorite(p2));
+    store.dispatch(new UpdateFavorite({ ...p1, title: 'Modifié' }));
     store.dispatch(new RemoveFavorite('1'));
 
     expect(before).toEqual([p1]);
+    expect(p1.title).toBe('Pollution 1');
     expect(store.selectSnapshot(FavoritesState.favorites)).not.toBe(before);
   });
 
@@ -103,7 +157,11 @@ describe('FavoritesState', () => {
     const reloaded = createStore();
     expect(ids(reloaded)).toEqual(['1', '2']);
 
-    reloaded.dispatch(new ClearFavorites());
+    reloaded.dispatch(new UpdateFavorite({ ...p1, title: 'Modifié' }));
+    const afterUpdate = createStore();
+    expect(afterUpdate.selectSnapshot(FavoritesState.favorites)[0].title).toBe('Modifié');
+
+    afterUpdate.dispatch(new ClearFavorites());
     expect(createStore().selectSnapshot(FavoritesState.countFavorites)).toBe(0);
   });
 });
