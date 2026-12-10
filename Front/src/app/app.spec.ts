@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 import { App } from './app';
+import { Pollution } from './models/pollution';
+import { AddFavorite } from './shared/states/favorites/favorites.actions';
+import { FavoritesState } from './shared/states/favorites/favorites.state';
 import { Login } from './store/auth/auth.actions';
 import { AuthState } from './store/auth/auth.state';
 
@@ -15,7 +18,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideStore([AuthState])],
+      providers: [provideRouter([]), provideStore([AuthState, FavoritesState])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(App);
@@ -27,8 +30,21 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('propose la navigation vers les pollutions et les utilisateurs', () => {
-    expect(hrefs('.links a')).toEqual(['/pollutions', '/utilisateurs']);
+  it('propose la navigation vers les pollutions, les utilisateurs et les favoris', () => {
+    expect(hrefs('.links a')).toEqual(['/pollutions', '/utilisateurs', '/favoris']);
+  });
+
+  it('affiche dans le badge le nombre de favoris, mis à jour en temps réel', () => {
+    const badge = () => el.querySelector('.favorites-link .nav-badge')!.textContent!.trim();
+    expect(badge()).toBe('0');
+
+    TestBed.inject(Store).dispatch([
+      new AddFavorite({ id: 'p-1', title: 'Bidons' } as Pollution),
+      new AddFavorite({ id: 'p-2', title: 'Sacs' } as Pollution),
+    ]);
+    fixture.detectChanges();
+
+    expect(badge()).toBe('2');
   });
 
   it('propose connexion et inscription à un visiteur', () => {

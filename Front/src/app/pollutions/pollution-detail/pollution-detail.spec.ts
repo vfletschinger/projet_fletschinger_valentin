@@ -2,12 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { Store, provideStore } from '@ngxs/store';
 
 import { of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Pollution } from '../../models/pollution';
 import { Confirmation } from '../../services/confirmation';
+import { AddFavorite } from '../../shared/states/favorites/favorites.actions';
+import { FavoritesState } from '../../shared/states/favorites/favorites.state';
 import { PollutionDetail } from './pollution-detail';
 
 describe('PollutionDetail', () => {
@@ -33,7 +36,12 @@ describe('PollutionDetail', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PollutionDetail],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideStore([FavoritesState]),
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -57,6 +65,29 @@ describe('PollutionDetail', () => {
     expect(el.querySelector('.actions a')!.getAttribute('href')).toBe('/pollutions/p-1/modifier');
   });
 
+  it('bascule la pollution en favori depuis le bouton libellé', async () => {
+    http.expectOne(url).flush(pollution);
+    await fixture.whenStable();
+    const star = () => el.querySelector<HTMLButtonElement>('.actions .favorite')!;
+    expect(star().textContent!.trim()).toBe('Ajouter aux favoris');
+
+    star().click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(Store).selectSnapshot(FavoritesState.countFavorites)).toBe(1);
+    expect(star().textContent!.trim()).toBe('Retirer des favoris');
+  });
+
+  it("remet à jour le favori avec la version renvoyée par l'API", async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite({ ...pollution, title: 'Ancien titre' }));
+
+    http.expectOne(url).flush(pollution);
+    await fixture.whenStable();
+
+    expect(store.selectSnapshot(FavoritesState.favorites)).toEqual([pollution]);
+  });
+
   it("signale une pollution qui n'existe pas", async () => {
     http.expectOne(url).flush(null, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
@@ -65,7 +96,9 @@ describe('PollutionDetail', () => {
     expect(el.querySelector('app-pollution-recap')).toBeNull();
   });
 
-  it('supprime la pollution puis revient à la liste', async () => {
+  it('supprime la pollution, la retire des favoris puis revient à la liste', async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite(pollution));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     vi.spyOn(TestBed.inject(Confirmation), 'ask').mockReturnValue(of(true));
     http.expectOne(url).flush(pollution);
@@ -78,5 +111,6 @@ describe('PollutionDetail', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
 
     expect(navigate).toHaveBeenCalledWith(['/pollutions']);
+    expect(store.selectSnapshot(FavoritesState.countFavorites)).toBe(0);
   });
 });

@@ -2,12 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Store, provideStore } from '@ngxs/store';
 
 import { of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Pollution } from '../../models/pollution';
 import { Confirmation } from '../../services/confirmation';
+import { AddFavorite } from '../../shared/states/favorites/favorites.actions';
+import { FavoritesState } from '../../shared/states/favorites/favorites.state';
 import { PollutionList } from './pollution-list';
 
 describe('PollutionList', () => {
@@ -67,7 +70,12 @@ describe('PollutionList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PollutionList],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideStore([FavoritesState]),
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -118,7 +126,33 @@ describe('PollutionList', () => {
     expect(el.textContent).toContain('Aucune pollution ne correspond');
   });
 
-  it('supprime une pollution après confirmation', async () => {
+  it("remet à jour les favoris avec les versions renvoyées par l'API", async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite({ ...pollutions[1], title: 'Ancien titre' }));
+
+    // Nouveau chargement de la liste (nouvelle instance du composant).
+    const reloaded = TestBed.createComponent(PollutionList);
+    reloaded.detectChanges();
+    http.expectOne(url).flush(pollutions);
+    await reloaded.whenStable();
+
+    expect(store.selectSnapshot(FavoritesState.favorites)).toEqual([pollutions[1]]);
+  });
+
+  it('ajoute une pollution aux favoris depuis son étoile', () => {
+    const star = el.querySelector<HTMLButtonElement>('.item .favorite')!;
+
+    star.click();
+    fixture.detectChanges();
+
+    const store = TestBed.inject(Store);
+    expect(store.selectSnapshot(FavoritesState.favorites).map(({ id }) => id)).toEqual(['p-1']);
+    expect(star.classList).toContain('active');
+  });
+
+  it('supprime une pollution après confirmation, et la retire des favoris', async () => {
+    const store = TestBed.inject(Store);
+    store.dispatch(new AddFavorite(pollutions[0]));
     vi.spyOn(TestBed.inject(Confirmation), 'ask').mockReturnValue(of(true));
 
     el.querySelector<HTMLButtonElement>('.item .btn-danger')!.click();
@@ -129,6 +163,7 @@ describe('PollutionList', () => {
     await fixture.whenStable();
 
     expect(titles()).toEqual(['Sacs', 'Gravats']);
+    expect(store.selectSnapshot(FavoritesState.countFavorites)).toBe(0);
   });
 
   it("ne supprime rien si l'utilisateur annule", () => {

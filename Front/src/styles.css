@@ -11,6 +11,8 @@
   --accent-dark: #c4421d;
   --danger: #c62e3d;
   --success: #1f8a5b;
+  --favorite: #f5b301;
+  --favorite-dark: #a86f00;
 
   /* Niveaux de pollution (HighlightPollutionDirective) */
   --level-low: #c8f0d3;
@@ -283,6 +285,11 @@ textarea:focus {
 .item-meta {
   color: var(--muted);
   font-size: 0.85rem;
+}
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .item .btn-danger {
   padding: 8px 14px;
