@@ -3,13 +3,10 @@ import { Action, Selector, State, StateContext } from '@ngxs/store';
 import { Login, Logout } from './auth.actions';
 import { AuthStateModel, UserProfile } from './auth.model';
 
-const DEFAULTS: AuthStateModel = { user: null, isAuthenticated: false };
-
-/** Rôle attribué au profil simulé, en attendant qu'un vrai backend le fournisse. */
-const DEFAULT_ROLE = 'utilisateur';
+const DEFAULTS: AuthStateModel = { user: null, token: null, isAuthenticated: false };
 
 /**
- * Tranche `auth` du store : seule source de vérité sur l'utilisateur connecté.
+ * Tranche `auth` du store : seule source de vérité sur l'utilisateur connecté et son JWT.
  * Elle est recopiée dans le localStorage par `withNgxsStoragePlugin({ keys: ['auth'] })`
  * (voir `app.config.ts`) et relue au démarrage, ce qui la fait survivre à un F5.
  */
@@ -27,8 +24,15 @@ export class AuthState {
   }
 
   @Selector()
+  static token(state: AuthStateModel): string | null {
+    return state.token ?? null;
+  }
+
+  @Selector()
   static isAuthenticated(state: AuthStateModel): boolean {
-    return state.isAuthenticated;
+    // Sans jeton, l'API refuserait toutes les routes protégées : la session n'est pas ouverte
+    // (cas d'un état persisté avant l'arrivée du JWT).
+    return state.isAuthenticated && !!state.token;
   }
 
   @Selector()
@@ -39,10 +43,15 @@ export class AuthState {
   // --- Handlers d'actions (écriture) : le seul endroit où l'état `auth` est modifié. ---
 
   @Action(Login)
-  login(ctx: StateContext<AuthStateModel>, { payload }: Login): void {
-    ctx.patchState({
-      // Profil simulé : l'id et le rôle seront fournis par l'API JWT à la séance suivante.
-      user: { id: Date.now(), email: payload.email, nom: payload.nom, role: DEFAULT_ROLE },
+  login(ctx: StateContext<AuthStateModel>, { payload: { user, token } }: Login): void {
+    ctx.setState({
+      user: {
+        id: user.id,
+        login: user.login,
+        email: user.email,
+        nom: `${user.firstName} ${user.lastName}`,
+      },
+      token,
       isAuthenticated: true,
     });
   }

@@ -12,6 +12,8 @@ export const routes: Routes = [
   {
     path: 'pollutions',
     loadChildren: () => import('./pollutions/pollutions.routes').then((m) => m.POLLUTION_ROUTES),
+    // Toutes les routes /api/pollutions exigent un JWT : chaque écran est réservé aux connectés.
+    canActivate: [authGuard],
   },
   {
     path: 'utilisateurs',

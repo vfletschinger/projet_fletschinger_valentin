@@ -5,7 +5,10 @@ import { environment } from '../../environments/environment';
 import { Pollution, PollutionRequest } from '../models/pollution';
 import { readableErrors } from '../shared/readable-errors';
 
-const FALLBACK_MESSAGES = { 404: "Cette pollution n'existe pas ou a été supprimée." };
+const FALLBACK_MESSAGES = {
+  401: 'Votre session a expiré, reconnectez-vous.',
+  404: "Cette pollution n'existe pas ou a été supprimée.",
+};
 
 @Injectable({ providedIn: 'root' })
 export class PollutionApi {

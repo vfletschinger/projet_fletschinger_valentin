@@ -120,7 +120,7 @@ describe('UserList', () => {
     await fixture.whenStable();
     vi.spyOn(TestBed.inject(Confirmation), 'ask').mockReturnValue(of(true));
     const store = TestBed.inject(Store);
-    store.dispatch(new Login({ email: 'marie@exemple.fr', nom: 'Marie Dupont' }));
+    store.dispatch(new Login({ user: users[0], token: 'jwt-de-test' }));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     el.querySelector<HTMLButtonElement>('.item .btn-danger')!.click();

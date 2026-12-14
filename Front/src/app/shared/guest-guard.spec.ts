@@ -8,11 +8,24 @@ import {
 } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 
+import { AuthSession } from '../models/user';
 import { Login } from '../store/auth/auth.actions';
 import { AuthState } from '../store/auth/auth.state';
 import { guestGuard } from './guest-guard';
 
 describe('guestGuard', () => {
+  const session: AuthSession = {
+    user: {
+      id: 'u-1',
+      login: 'mdupont',
+      lastName: 'Dupont',
+      firstName: 'Marie',
+      email: 'marie@exemple.fr',
+      createdAt: '2026-10-15T10:00:00.000Z',
+    },
+    token: 'jwt-de-test',
+  };
+
   const run = () =>
     TestBed.runInInjectionContext(() =>
       guestGuard({} as ActivatedRouteSnapshot, { url: '/connexion' } as RouterStateSnapshot),
@@ -29,7 +42,7 @@ describe('guestGuard', () => {
   });
 
   it('renvoie un utilisateur déjà connecté vers la liste', () => {
-    TestBed.inject(Store).dispatch(new Login({ email: 'marie@exemple.fr', nom: 'Marie Dupont' }));
+    TestBed.inject(Store).dispatch(new Login(session));
 
     const result = run() as UrlTree;
 

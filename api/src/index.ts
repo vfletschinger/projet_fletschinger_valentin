@@ -9,6 +9,7 @@ const corsOptions: CorsOptions = {
   origin: "*",
   methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
   allowedHeaders: "Content-Type, Authorization",
+  // Sans cette ligne, le navigateur masque au front l'en-tête Authorization (le JWT) du login
   exposedHeaders: "Authorization"
 };
 

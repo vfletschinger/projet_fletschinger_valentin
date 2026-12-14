@@ -59,15 +59,11 @@ export class Login {
     this.submitting.set(true);
     this.serverError.set(null);
 
-    // L'API (mockée) vérifie les identifiants ; le profil renvoyé est ensuite confié au store.
+    // L'API vérifie les identifiants ; le compte et le JWT renvoyés sont ensuite confiés au store.
     this.userApi
       .login(this.form.getRawValue())
       .pipe(
-        switchMap((user) =>
-          this.store.dispatch(
-            new LoginAction({ email: user.email, nom: `${user.firstName} ${user.lastName}` }),
-          ),
-        ),
+        switchMap((session) => this.store.dispatch(new LoginAction(session))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({

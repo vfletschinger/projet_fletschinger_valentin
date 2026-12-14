@@ -8,11 +8,24 @@ import {
 } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 
+import { AuthSession } from '../models/user';
 import { Login } from '../store/auth/auth.actions';
 import { AuthState } from '../store/auth/auth.state';
 import { authGuard } from './auth-guard';
 
 describe('authGuard', () => {
+  const session: AuthSession = {
+    user: {
+      id: 'u-1',
+      login: 'mdupont',
+      lastName: 'Dupont',
+      firstName: 'Marie',
+      email: 'marie@exemple.fr',
+      createdAt: '2026-10-15T10:00:00.000Z',
+    },
+    token: 'jwt-de-test',
+  };
+
   const run = () =>
     TestBed.runInInjectionContext(() =>
       authGuard(
@@ -28,7 +41,7 @@ describe('authGuard', () => {
   });
 
   it('laisse passer un utilisateur connecté', () => {
-    TestBed.inject(Store).dispatch(new Login({ email: 'marie@exemple.fr', nom: 'Marie Dupont' }));
+    TestBed.inject(Store).dispatch(new Login(session));
 
     expect(run()).toBe(true);
   });

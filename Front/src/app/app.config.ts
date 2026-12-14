@@ -8,6 +8,7 @@ import { withNgxsStoragePlugin } from '@ngxs/storage-plugin';
 import { routes } from './app.routes';
 import { pollutionApiMockInterceptor } from './services/pollution-api-mock';
 import { userApiMockInterceptor } from './services/user-api-mock';
+import { authInterceptor } from './shared/auth-interceptor';
 import { AuthState } from './store/auth/auth.state';
 import { FavoritesState } from './shared/states/favorites/favorites.state';
 import { environment } from '../environments/environment';
@@ -17,9 +18,12 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(
-      withInterceptors(
-        environment.useApiMock ? [userApiMockInterceptor, pollutionApiMockInterceptor] : [],
-      ),
+      // `authInterceptor` passe en premier : il ajoute le Bearer avant que la requête parte vers
+      // l'API (ou vers les mocks, qui répondent à sa place).
+      withInterceptors([
+        authInterceptor,
+        ...(environment.useApiMock ? [userApiMockInterceptor, pollutionApiMockInterceptor] : []),
+      ]),
     ),
     provideStore(
       [AuthState, FavoritesState],
