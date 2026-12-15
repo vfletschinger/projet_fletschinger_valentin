@@ -5,12 +5,12 @@ import { Router, provideRouter } from '@angular/router';
 import { Store, provideStore } from '@ngxs/store';
 
 import { environment } from '../../../environments/environment';
-import { User } from '../../models/user';
+import { AuthSession, User } from '../../models/user';
 import { AuthState } from '../../store/auth/auth.state';
 import { Login } from './login';
 
 describe('Login', () => {
-  const url = `${environment.apiBaseUrl}/users/login`;
+  const url = `${environment.apiBaseUrl}/auth/login`;
 
   const user: User = {
     id: 'u-1',
@@ -19,6 +19,11 @@ describe('Login', () => {
     firstName: 'Marie',
     email: 'marie@exemple.fr',
     createdAt: '2026-10-15T10:00:00.000Z',
+  };
+  const session: AuthSession = {
+    accessToken: 'jwt-de-test',
+    refreshToken: 'refresh-de-test',
+    user,
   };
 
   let fixture: ComponentFixture<Login>;
@@ -45,8 +50,8 @@ describe('Login', () => {
     await fixture.whenStable();
   }
 
-  async function submit(login = 'mdupont', password = 'Secret123'): Promise<void> {
-    await fill('login', login);
+  async function submit(email = 'marie@exemple.fr', password = 'Secret123'): Promise<void> {
+    await fill('email', email);
     await fill('password', password);
     submitButton().click();
     fixture.detectChanges();
@@ -69,11 +74,11 @@ describe('Login', () => {
 
   afterEach(() => http.verify());
 
-  it("refuse un login rempli uniquement d'espaces", async () => {
+  it('refuse un email mal formé', async () => {
     await render();
-    await submit('   ', 'Secret123');
+    await submit('pas-un-email', 'Secret123');
 
-    expect(el.textContent).toContain('Le login est requis.');
+    expect(el.textContent).toContain('Un email valide est requis.');
     http.expectNone(url);
   });
 
@@ -82,7 +87,7 @@ describe('Login', () => {
     submitButton().click();
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('Le login est requis.');
+    expect(el.textContent).toContain('Un email valide est requis.');
     expect(el.textContent).toContain('Le mot de passe est requis.');
     http.expectNone(url);
   });
@@ -94,8 +99,8 @@ describe('Login', () => {
     expect(submitButton().disabled).toBe(true);
 
     const request = http.expectOne(url);
-    expect(request.request.body).toEqual({ login: 'mdupont', password: 'Secret123' });
-    request.flush(user, { headers: { Authorization: 'Bearer jwt-de-test' } });
+    expect(request.request.body).toEqual({ email: 'marie@exemple.fr', password: 'Secret123' });
+    request.flush(session);
 
     // Le compte et le JWT renvoyés par l'API ont été confiés au store via l'action Login.
     const store = TestBed.inject(Store);
@@ -103,7 +108,7 @@ describe('Login', () => {
       email: 'marie@exemple.fr',
       nom: 'Marie Dupont',
     });
-    expect(store.selectSnapshot(AuthState.token)).toBe('jwt-de-test');
+    expect(store.selectSnapshot(AuthState.accessToken)).toBe('jwt-de-test');
     expect(navigateByUrl).toHaveBeenCalledWith('/pollutions/nouvelle');
   });
 
@@ -111,19 +116,19 @@ describe('Login', () => {
     await render();
     await submit();
 
-    http.expectOne(url).flush(user, { headers: { Authorization: 'Bearer jwt-de-test' } });
+    http.expectOne(url).flush(session);
 
     expect(navigateByUrl).toHaveBeenCalledWith('/pollutions');
   });
 
   it('affiche le refus du serveur et réactive le bouton', async () => {
     await render();
-    await submit('mdupont', 'faux');
+    await submit('marie@exemple.fr', 'faux');
 
     http
       .expectOne(url)
       .flush(
-        { message: 'Login ou mot de passe incorrect.' },
+        { message: 'Email ou mot de passe incorrect.' },
         { status: 401, statusText: 'Unauthorized' },
       );
     await fixture.whenStable();

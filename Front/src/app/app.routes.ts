@@ -34,7 +34,7 @@ export const routes: Routes = [
     title: 'Inscription',
   },
   {
-    path: 'connexion',
+    path: 'login',
     loadComponent: () => import('./auth/login/login').then((m) => m.Login),
     title: 'Connexion',
     canActivate: [guestGuard],

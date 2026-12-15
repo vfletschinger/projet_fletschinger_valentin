@@ -23,12 +23,13 @@ describe('guestGuard', () => {
       email: 'marie@exemple.fr',
       createdAt: '2026-10-15T10:00:00.000Z',
     },
-    token: 'jwt-de-test',
+    accessToken: 'jwt-de-test',
+    refreshToken: 'refresh-de-test',
   };
 
   const run = () =>
     TestBed.runInInjectionContext(() =>
-      guestGuard({} as ActivatedRouteSnapshot, { url: '/connexion' } as RouterStateSnapshot),
+      guestGuard({} as ActivatedRouteSnapshot, { url: '/login' } as RouterStateSnapshot),
     );
 
   beforeEach(() => {

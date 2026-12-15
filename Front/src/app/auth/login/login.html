@@ -8,11 +8,11 @@
   </header>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-    <div class="field" [class.invalid]="controls.login.touched && controls.login.invalid">
-      <label for="login">Login</label>
-      <input id="login" type="text" formControlName="login" autocomplete="username" />
-      @if (controls.login.touched && controls.login.invalid) {
-        <small class="error">Le login est requis.</small>
+    <div class="field" [class.invalid]="controls.email.touched && controls.email.invalid">
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email" />
+      @if (controls.email.touched && controls.email.invalid) {
+        <small class="error">Un email valide est requis.</small>
       }
     </div>
 

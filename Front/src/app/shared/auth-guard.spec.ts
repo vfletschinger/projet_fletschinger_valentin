@@ -23,7 +23,8 @@ describe('authGuard', () => {
       email: 'marie@exemple.fr',
       createdAt: '2026-10-15T10:00:00.000Z',
     },
-    token: 'jwt-de-test',
+    accessToken: 'jwt-de-test',
+    refreshToken: 'refresh-de-test',
   };
 
   const run = () =>
@@ -50,7 +51,7 @@ describe('authGuard', () => {
     const result = run() as UrlTree;
 
     expect(TestBed.inject(Router).serializeUrl(result)).toBe(
-      '/connexion?returnUrl=%2Fpollutions%2Fnouvelle',
+      '/login?returnUrl=%2Fpollutions%2Fnouvelle',
     );
   });
 });
