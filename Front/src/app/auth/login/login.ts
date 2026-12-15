@@ -12,7 +12,6 @@ import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { switchMap } from 'rxjs';
 import { UserApi } from '../../services/user-api';
-import { notBlank } from '../../shared/not-blank';
 // Alias : l'action porte le même nom que ce composant.
 import { Login as LoginAction } from '../../store/auth/auth.actions';
 
@@ -34,9 +33,9 @@ export class Login {
   @Input() returnUrl?: string;
 
   protected readonly form = new FormGroup({
-    login: new FormControl<string>('', {
+    email: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, notBlank],
+      validators: [Validators.required, Validators.email],
     }),
     password: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
   });

@@ -28,6 +28,6 @@ export class App {
 
   protected logout(): void {
     this.store.dispatch(new Logout());
-    this.router.navigate(['/connexion']);
+    this.router.navigate(['/login']);
   }
 }

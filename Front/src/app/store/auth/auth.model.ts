@@ -10,6 +10,8 @@ export interface UserProfile {
 export interface AuthStateModel {
   user: UserProfile | null;
   /** JWT émis par l'API au login, ajouté par `authInterceptor` à chaque requête vers l'API. */
-  token: string | null;
+  accessToken: string | null;
+  /** JWT de longue durée, échangé contre un nouvel `accessToken` quand celui-ci a expiré. */
+  refreshToken: string | null;
   isAuthenticated: boolean;
 }

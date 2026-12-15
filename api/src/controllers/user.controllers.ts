@@ -2,8 +2,6 @@ import { Request, Response } from "express";
 import { UniqueConstraintError } from "sequelize";
 import db from "../models";
 import { sendError, trimmed } from "../utils/http";
-import { signToken } from "../utils/jwt";
-import { verifyPassword } from "../utils/password";
 
 const Users = db.users;
 
@@ -57,34 +55,6 @@ export const create = async (req: Request, res: Response): Promise<void> => {
 };
 
 /**
- * Vérifie le couple login / mot de passe puis émet un JWT signé : il est renvoyé dans l'en-tête
- * `Authorization: Bearer <token>` (exposé par CORS), le corps contenant le compte sans mot de passe.
- */
-export const login = async (req: Request, res: Response): Promise<void> => {
-  const body: Record<string, unknown> = req.body ?? {};
-  const login = trimmed(body.login) ?? "";
-  const password = typeof body.password === "string" ? body.password : "";
-
-  if (!login || !password) {
-    res.status(400).json({ message: "Le login et le mot de passe sont requis." });
-    return;
-  }
-
-  try {
-    const user = await Users.findOne({ where: { login } });
-    // Même réponse que le login soit inconnu ou le mot de passe faux : on ne révèle pas les comptes
-    if (!user || !(await verifyPassword(password, user.password))) {
-      res.status(401).json({ message: "Login ou mot de passe incorrect." });
-      return;
-    }
-    res.setHeader("Authorization", `Bearer ${signToken(user)}`);
-    res.status(200).json(user);
-  } catch (err: unknown) {
-    sendError(res, err, "Erreur lors de la connexion");
-  }
-};
-
-/**
  * Supprime un compte.
  */
 export const remove = async (req: Request, res: Response): Promise<void> => {
@@ -101,4 +71,4 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export default { getAll, create, login, remove, notFound };
+export default { getAll, create, remove, notFound };

@@ -8,6 +8,7 @@ import { UserApi } from './user-api';
 
 describe('UserApi', () => {
   const url = `${environment.apiBaseUrl}/users`;
+  const loginUrl = `${environment.apiBaseUrl}/auth/login`;
 
   const request: UserRequest = {
     login: 'mdupont',
@@ -62,40 +63,42 @@ describe('UserApi', () => {
     expect(created).toEqual(user);
   });
 
-  it("envoie les identifiants puis lit le JWT dans l'en-tête Authorization", () => {
+  it('envoie les identifiants à /auth/login et renvoie les JWT avec le compte', () => {
     let session: AuthSession | undefined;
     service
-      .login({ login: 'mdupont', password: 'Secret123' })
+      .login({ email: 'marie@exemple.fr', password: 'Secret123' })
       .subscribe((response) => (session = response));
 
-    const testRequest = http.expectOne(`${url}/login`);
+    const testRequest = http.expectOne(loginUrl);
     expect(testRequest.request.method).toBe('POST');
-    expect(testRequest.request.body).toEqual({ login: 'mdupont', password: 'Secret123' });
-    testRequest.flush(user, { headers: { Authorization: 'Bearer abc.def.ghi' } });
+    expect(testRequest.request.body).toEqual({ email: 'marie@exemple.fr', password: 'Secret123' });
+    const response = { accessToken: 'abc.def.ghi', refreshToken: 'jkl.mno.pqr', user };
+    testRequest.flush(response);
 
-    expect(session).toEqual({ user, token: 'abc.def.ghi' });
+    expect(session).toEqual(response);
   });
 
-  it('refuse une connexion dont la réponse ne contient pas de jeton', () => {
-    let message: string | undefined;
-    service
-      .login({ login: 'mdupont', password: 'Secret123' })
-      .subscribe({ error: (error: Error) => (message = error.message) });
+  it('échange le refresh token contre un nouvel access token', () => {
+    let accessToken: string | undefined;
+    service.refresh('jkl.mno.pqr').subscribe((response) => (accessToken = response.accessToken));
 
-    http.expectOne(`${url}/login`).flush(user);
+    const testRequest = http.expectOne(`${environment.apiBaseUrl}/auth/refresh`);
+    expect(testRequest.request.method).toBe('POST');
+    expect(testRequest.request.body).toEqual({ refreshToken: 'jkl.mno.pqr' });
+    testRequest.flush({ accessToken: 'nouveau-jwt' });
 
-    expect(message).toContain('pas renvoyé de jeton');
+    expect(accessToken).toBe('nouveau-jwt');
   });
 
   it('traduit un 401 en message lisible', () => {
     let message: string | undefined;
     service
-      .login({ login: 'mdupont', password: 'faux' })
+      .login({ email: 'marie@exemple.fr', password: 'faux' })
       .subscribe({ error: (error: Error) => (message = error.message) });
 
-    http.expectOne(`${url}/login`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(loginUrl).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    expect(message).toBe('Login ou mot de passe incorrect.');
+    expect(message).toBe('Email ou mot de passe incorrect.');
   });
 
   it('supprime un utilisateur par un DELETE', () => {

@@ -47,14 +47,15 @@ describe('userApiMockInterceptor', () => {
   });
 
   it('connecte un compte existant avec son mot de passe', async () => {
-    const { user, token } = await firstValueFrom(
-      service.login({ login: 'admin', password: SAMPLE_PASSWORD }),
+    const { accessToken, refreshToken, user } = await firstValueFrom(
+      service.login({ email: 'admin@exemple.fr', password: SAMPLE_PASSWORD }),
     );
 
     expect(user.login).toBe('admin');
     expect(user).not.toHaveProperty('password');
-    // Comme l'API, le mock renvoie un jeton dans l'en-tête Authorization.
-    expect(token).toBe(`mock-token-${user.id}`);
+    // Comme l'API, le mock renvoie les jetons dans le corps de la réponse.
+    expect(accessToken).toBe(`mock-token-${user.id}`);
+    expect(await firstValueFrom(service.refresh(refreshToken))).toEqual({ accessToken });
   });
 
   it('connecte un compte juste après son inscription', async () => {
@@ -63,14 +64,18 @@ describe('userApiMockInterceptor', () => {
     );
 
     const { user } = await firstValueFrom(
-      service.login({ login: 'nouveau', password: 'Secret123' }),
+      service.login({ email: 'n@exemple.fr', password: 'Secret123' }),
     );
     expect(user).toEqual(created);
   });
 
+  it('refuse un refresh token invalide', async () => {
+    await expect(firstValueFrom(service.refresh('mauvais'))).rejects.toMatchObject({ status: 401 });
+  });
+
   it('refuse un mot de passe erroné', async () => {
     await expect(
-      firstValueFrom(service.login({ login: 'admin', password: 'mauvais' })),
+      firstValueFrom(service.login({ email: 'admin@exemple.fr', password: 'mauvais' })),
     ).rejects.toThrow(/incorrect/);
   });
 

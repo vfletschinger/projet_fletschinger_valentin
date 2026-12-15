@@ -1,11 +1,11 @@
 import { NextFunction, Request, Response } from "express";
 import { TokenExpiredError } from "jsonwebtoken";
-import { TokenPayload, verifyToken } from "../utils/jwt";
+import { TokenPayload, verifyAccessToken } from "../utils/jwt";
 
 declare global {
   namespace Express {
     interface Request {
-      /** Payload du JWT validé par `checkJwt`, disponible dans les contrôleurs des routes protégées. */
+      /** Payload du JWT validé par `authenticateJWT`, disponible dans les contrôleurs des routes protégées. */
       token?: TokenPayload;
     }
   }
@@ -23,7 +23,7 @@ const unauthorized = (res: Response, message: string): void => {
  * Protège une route : exige `Authorization: Bearer <token>`, vérifie la signature HS256 et
  * l'expiration du jeton, puis l'attache à `req.token`. Répond 401 dans tous les autres cas.
  */
-export const checkJwt = (req: Request, res: Response, next: NextFunction): void => {
+export const authenticateJWT = (req: Request, res: Response, next: NextFunction): void => {
   const match = BEARER_PATTERN.exec(req.headers.authorization ?? "");
   if (!match) {
     unauthorized(res, "Authentification requise : en-tête « Authorization: Bearer <token> » manquant.");
@@ -31,7 +31,7 @@ export const checkJwt = (req: Request, res: Response, next: NextFunction): void 
   }
 
   try {
-    req.token = verifyToken(match[1]);
+    req.token = verifyAccessToken(match[1]);
     next();
   } catch (err: unknown) {
     unauthorized(
@@ -43,4 +43,4 @@ export const checkJwt = (req: Request, res: Response, next: NextFunction): void 
   }
 };
 
-export default checkJwt;
+export default authenticateJWT;

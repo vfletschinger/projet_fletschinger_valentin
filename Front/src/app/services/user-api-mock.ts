@@ -1,6 +1,6 @@
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { LoginRequest, User, UserRequest } from '../models/user';
+import { AuthSession, LoginRequest, RefreshResponse, User, UserRequest } from '../models/user';
 import { failure, reply } from './mock-http';
 
 const SAMPLE_USERS: User[] = [
@@ -25,14 +25,20 @@ const SAMPLE_USERS: User[] = [
 /** Mot de passe des comptes d'exemple, pour tester la connexion sans API. */
 export const SAMPLE_PASSWORD = 'Secret123';
 
+const REFRESH_PREFIX = 'mock-refresh-';
+
 /** Base en mémoire : elle repart des données d'exemple à chaque rechargement de la page. */
 const users = new Map(SAMPLE_USERS.map((user) => [user.id, user]));
 /** Mots de passe rangés à part, comme côté serveur : ils ne sortent jamais dans les réponses. */
 const passwords = new Map(SAMPLE_USERS.map((user) => [user.id, SAMPLE_PASSWORD]));
 
 export const userApiMockInterceptor: HttpInterceptorFn = (req, next) => {
-  if (req.method === 'POST' && req.url.endsWith('/users/login')) {
+  if (req.method === 'POST' && req.url.endsWith('/auth/login')) {
     return login(req.url, req.body as Partial<LoginRequest>);
+  }
+
+  if (req.method === 'POST' && req.url.endsWith('/auth/refresh')) {
+    return refresh(req.url, req.body as Partial<Pick<AuthSession, 'refreshToken'>>);
   }
 
   const match = /\/users(?:\/([^/]+))?$/.exec(req.url);
@@ -69,22 +75,40 @@ export const userApiMockInterceptor: HttpInterceptorFn = (req, next) => {
 function login(
   url: string,
   credentials: Partial<LoginRequest> | null,
-): Observable<HttpResponse<User>> {
-  const login = credentials?.login?.trim() ?? '';
+): Observable<HttpResponse<AuthSession>> {
+  const email = credentials?.email?.trim().toLowerCase() ?? '';
   const password = credentials?.password ?? '';
 
-  if (!login || !password) {
-    return failure(url, 400, 'Le login et le mot de passe sont requis.');
+  if (!email || !password) {
+    return failure(url, 400, "L'email et le mot de passe sont requis.");
   }
 
-  const user = [...users.values()].find((candidate) => candidate.login === login);
+  const user = [...users.values()].find((candidate) => candidate.email === email);
 
   if (!user || passwords.get(user.id) !== password) {
-    return failure(url, 401, 'Login ou mot de passe incorrect.');
+    return failure(url, 401, 'Email ou mot de passe incorrect.');
   }
 
-  // Jeton factice : le mock ne signe rien, il reproduit seulement la forme de la réponse de l'API.
-  return reply(url, 200, user, { Authorization: `Bearer mock-token-${user.id}` });
+  // Jetons factices : le mock ne signe rien, il reproduit seulement la forme de la réponse de l'API.
+  return reply(url, 200, {
+    accessToken: `mock-token-${user.id}`,
+    refreshToken: `${REFRESH_PREFIX}${user.id}`,
+    user,
+  });
+}
+
+function refresh(
+  url: string,
+  body: Partial<Pick<AuthSession, 'refreshToken'>> | null,
+): Observable<HttpResponse<RefreshResponse>> {
+  const token = body?.refreshToken ?? '';
+  const id = token.slice(REFRESH_PREFIX.length);
+
+  if (!token.startsWith(REFRESH_PREFIX) || !users.has(id)) {
+    return failure(url, 401, 'Votre session a expiré, reconnectez-vous.');
+  }
+
+  return reply(url, 200, { accessToken: `mock-token-${id}` });
 }
 
 /** Reproduit les contrôles du serveur : champs requis puis unicité du login et de l'email. */

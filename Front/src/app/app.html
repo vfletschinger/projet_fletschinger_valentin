@@ -29,7 +29,7 @@
         <span class="greeting">Bonjour, {{ username() }}</span>
         <button type="button" class="nav-link" (click)="logout()">Se déconnecter</button>
       } @else {
-        <a class="nav-link" routerLink="/connexion" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <a class="nav-link" routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">
           Connexion
         </a>
         <a class="nav-link" routerLink="/inscription" routerLinkActive="active" ariaCurrentWhenActive="page">

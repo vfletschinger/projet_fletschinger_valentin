@@ -19,7 +19,8 @@ describe('App', () => {
       email: 'marie@exemple.fr',
       createdAt: '2026-10-15T10:00:00.000Z',
     },
-    token: 'jwt-de-test',
+    accessToken: 'jwt-de-test',
+    refreshToken: 'refresh-de-test',
   };
 
   let fixture: ComponentFixture<App>;
@@ -61,7 +62,7 @@ describe('App', () => {
   });
 
   it('propose connexion et inscription à un visiteur', () => {
-    expect(hrefs('.account a')).toEqual(['/connexion', '/inscription']);
+    expect(hrefs('.account a')).toEqual(['/login', '/inscription']);
     expect(el.querySelector('button.nav-link')).toBeNull();
   });
 
@@ -78,7 +79,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(store.selectSnapshot(AuthState.isAuthenticated)).toBe(false);
-    expect(navigate).toHaveBeenCalledWith(['/connexion']);
-    expect(hrefs('.account a')).toEqual(['/connexion', '/inscription']);
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+    expect(hrefs('.account a')).toEqual(['/login', '/inscription']);
   });
 });

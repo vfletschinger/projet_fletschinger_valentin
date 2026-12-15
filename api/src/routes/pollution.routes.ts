@@ -1,7 +1,7 @@
 import { Application, Router } from "express";
 import pollutionController from "../controllers/pollution.controllers";
 import { requireUuid } from "../utils/http";
-import { checkJwt } from "./jwtMiddleware";
+import { authenticateJWT } from "../middlewares/authenticateJWT";
 
 export default (app: Application): void => {
   const router = Router();
@@ -25,7 +25,7 @@ export default (app: Application): void => {
   router.delete("/:id", pollutionController.remove);
 
   // Exposition sous /api/pollutions et /api/pollution (singulier et pluriel).
-  // `checkJwt` protège d'un coup toutes les routes du routeur : sans jeton valide, réponse 401.
-  app.use("/api/pollutions", checkJwt, router);
-  app.use("/api/pollution", checkJwt, router);
+  // `authenticateJWT` protège d'un coup toutes les routes du routeur : sans jeton valide, réponse 401.
+  app.use("/api/pollutions", authenticateJWT, router);
+  app.use("/api/pollution", authenticateJWT, router);
 };

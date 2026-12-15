@@ -30,7 +30,8 @@ Côté front, `ng serve` interroge directement cette API (`useApiMock: false` da
 
 - `src/models/` : entités Sequelize et leurs validations (`*.model.ts`)
 - `src/controllers/` : logique des requêtes (`findAll`, `findByPk`, `create`, `update`, `destroy`)
-- `src/routes/` : association verbe HTTP + chemin → contrôleur, et `jwtMiddleware.ts` (`checkJwt`)
+- `src/routes/` : association verbe HTTP + chemin → contrôleur
+- `src/middlewares/` : `authenticateJWT`, qui protège les routes privées
 - `src/utils/` : helpers partagés (réponses d'erreur, hachage du mot de passe, signature des JWT)
 
 ## Déploiement
@@ -47,9 +48,10 @@ le reproduisent quand `environment.useApiMock` vaut `true` (pour travailler sans
 
 | Méthode  | Route                  | JWT | Corps              | Réponse                           |
 | -------- | ---------------------- | --- | ------------------ | --------------------------------- |
+| `POST`   | `/api/auth/login`      | non | `LoginRequest`     | `200` + `AuthSession`, `400`, `401` |
+| `POST`   | `/api/auth/refresh`    | non | `{ refreshToken }` | `200` + `{ accessToken }`, `401`  |
 | `GET`    | `/api/users`           | oui | —                  | `200` + `User[]`                  |
 | `POST`   | `/api/users`           | non | `UserRequest`      | `201` + `User`, `400`, `409`      |
-| `POST`   | `/api/users/login`     | non | `LoginRequest`     | `200` + `User` + JWT, `400`, `401` |
 | `DELETE` | `/api/users/:id`       | oui | —                  | `204`, `404`                      |
 | `GET`    | `/api/pollutions`      | oui | —                  | `200` + `Pollution[]`             |
 | `GET`    | `/api/pollutions/:id`  | oui | —                  | `200` + `Pollution`, `404`        |
@@ -63,12 +65,17 @@ avant l'écriture et n'est jamais renvoyé. En cas d'erreur, le corps contient
 
 ### Authentification JWT
 
-`POST /api/users/login` vérifie le couple login / mot de passe puis renvoie le compte dans le
-corps et un JWT dans l'en-tête `Authorization: Bearer <token>` (exposé par CORS). Le jeton est
-signé en HS256 avec `JWT_SECRET`, expire au bout de 30 minutes et porte les claims `sub` (id du
-compte), `login`, `email`, `iat` et `exp`.
+`POST /api/auth/login` reçoit `{ email, password }`, vérifie le couple puis renvoie
+`{ accessToken, refreshToken, user }` : les deux JWT et le compte (sans mot de passe). Les jetons
+sont signés en HS256 avec `JWT_SECRET` et distingués par leur claim `aud` :
 
-Les routes marquées « oui » passent par le middleware `checkJwt` : elles exigent l'en-tête
+- `accessToken` (30 minutes) donne accès aux routes protégées ; il porte les claims `sub` (id du
+  compte), `login`, `email`, `aud`, `iat` et `exp` ;
+- `refreshToken` (7 jours) ne sert qu'à `POST /api/auth/refresh`, qui renvoie un nouvel
+  `accessToken`. Il n'est pas stocké en base : la déconnexion l'efface seulement côté front.
+
+Les routes marquées « oui » passent par le middleware `authenticateJWT` : elles exigent l'en-tête
 `Authorization: Bearer <token>` et répondent `401` + `{ "message": "..." }` si le jeton manque,
-est altéré ou a expiré. Côté front, `authInterceptor` ajoute ce jeton à chaque requête et ramène
-à l'écran de connexion sur un `401`.
+est altéré ou a expiré. Côté front, `authInterceptor` ajoute ce jeton à chaque requête ; sur un
+`401`, il le renouvelle puis rejoue la requête, ou ramène à l'écran de connexion si le refresh
+token est lui aussi refusé.

@@ -4,6 +4,13 @@ import { UserInstance } from "../models/users.model";
 /** Durée de vie de l'access token : courte, pour limiter l'impact d'un jeton intercepté. */
 export const JWT_EXPIRES_IN = "1800s";
 
+/** Durée de vie du refresh token : au-delà, l'utilisateur doit se reconnecter. */
+export const REFRESH_EXPIRES_IN = "7d";
+
+/** Claim `aud` : empêche d'utiliser un refresh token comme access token, et inversement. */
+const ACCESS_AUDIENCE = "access";
+const REFRESH_AUDIENCE = "refresh";
+
 /** HS256 : signature HMAC avec une clé secrète connue du seul serveur. */
 const ALGORITHM = "HS256";
 
@@ -31,17 +38,34 @@ export interface TokenPayload {
 }
 
 /** Signe un access token pour ce compte. */
-export const signToken = (user: UserInstance): string =>
+export const signAccessToken = (user: UserInstance): string =>
   jwt.sign({ login: user.login, email: user.email }, secret, {
     algorithm: ALGORITHM,
     expiresIn: JWT_EXPIRES_IN,
-    subject: user.id
+    subject: user.id,
+    audience: ACCESS_AUDIENCE
+  });
+
+/** Signe un refresh token pour ce compte : il ne sert qu'à obtenir un nouvel access token. */
+export const signRefreshToken = (user: UserInstance): string =>
+  jwt.sign({}, secret, {
+    algorithm: ALGORITHM,
+    expiresIn: REFRESH_EXPIRES_IN,
+    subject: user.id,
+    audience: REFRESH_AUDIENCE
   });
 
 /**
- * Vérifie la signature et l'expiration du jeton, puis renvoie son payload.
+ * Vérifie la signature, l'expiration et le type du jeton, puis renvoie son payload.
  * Lève `TokenExpiredError` ou `JsonWebTokenError` si le jeton est refusé.
  */
-export const verifyToken = (token: string): TokenPayload =>
+export const verifyAccessToken = (token: string): TokenPayload =>
   // `algorithms` empêche un jeton forgé de choisir lui-même son algorithme (ex. "none")
-  jwt.verify(token, secret, { algorithms: [ALGORITHM] }) as TokenPayload;
+  jwt.verify(token, secret, { algorithms: [ALGORITHM], audience: ACCESS_AUDIENCE }) as TokenPayload;
+
+/** Mêmes contrôles pour un refresh token, dont seul l'id du compte (`sub`) est utile. */
+export const verifyRefreshToken = (token: string): Pick<TokenPayload, "sub"> =>
+  jwt.verify(token, secret, {
+    algorithms: [ALGORITHM],
+    audience: REFRESH_AUDIENCE
+  }) as Pick<TokenPayload, "sub">;
